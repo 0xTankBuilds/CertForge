@@ -38,3 +38,6 @@ next-env.d.ts
 
 # db
 *.db
+
+# claude code session data
+.claude/
