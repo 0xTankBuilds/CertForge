@@ -1,0 +1,27 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - az104-data:/app/data
+    # To generate AI study guides, set OLLAMA_HOST to your Ollama server:
+    # For Docker Desktop (macOS/Windows):
+    #   environment:
+    #     - OLLAMA_HOST=http://host.docker.internal:11434
+    # For Linux:
+    #   environment:
+    #     - OLLAMA_HOST=http://<your-host-ip>:11434
+    # Then run: curl -X POST http://localhost:3000/api/study-guides/generate \
+    #   -H "Content-Type: application/json" \
+    #   -d '{"articleId":"active-directory/fundamentals"}'
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  az104-data:
