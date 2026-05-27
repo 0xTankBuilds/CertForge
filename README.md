@@ -7,12 +7,15 @@ A web application to help prepare for the Microsoft Azure AZ-104 certification e
 - **Multi-Profile System** — Create separate profiles for multiple users. Optionally protect profiles with a 4-digit PIN.
 - **Study Material Viewer** — Browse AZ-104 exam domains as a navigable chapter list. Click into articles fetched in real-time from Microsoft Learn.
 - **AI Study Guides** — Each article includes an AI-generated study guide (via local Ollama) with structured sections, comparison tables, and exam tips.
+- **Question Generator** — Generate custom practice questions on-demand from the settings page, filtered by domain and difficulty.
 - **Quiz Engine** — 150+ exam-style questions across all domains. Multiple choice, true/false, and scenario-based questions. Instant feedback with explanations. Supports comprehensive or domain-specific practice.
 - **Progress Tracking** — Mark chapters as complete. Track time spent per chapter. All progress is scoped per profile.
 - **Analytics Dashboard** — Overview of quizzes completed, questions answered, accuracy rate, domain-level chapter completion, and study streaks.
 - **Achievements** — 15 badges rewarding study milestones (first quiz, perfect score, streak milestones, chapter completion, etc.).
 - **Dark Mode** — System-aware dark/light theme with manual toggle.
 - **Responsive Design** — Mobile-friendly layout with collapsible sidebar and sheet navigation.
+- **Device Pairing** — Pair a companion Android app via QR code for offline study with progress sync.
+- **Sync API** — REST endpoints for bidirectional data sync (questions, study guides, quiz results, progress).
 - **Docker Support** — Full containerization via Docker and docker-compose.
 
 ## Tech Stack
@@ -76,6 +79,7 @@ docker run -p 3000:3000 az104-study
 | `/quiz/chapters` | Domain picker for chapter-specific quizzes |
 | `/quiz/session?type=chapter&domainId=X` | Active quiz session |
 | `/analytics` | Performance analytics and stats |
+| `/settings` | Ollama configuration, study guide generation, question generation, device pairing |
 
 ### API Endpoints
 
@@ -86,6 +90,17 @@ docker run -p 3000:3000 az104-study
 | PUT | `/api/profiles/[id]` | Update profile name or PIN |
 | DELETE | `/api/profiles/[id]` | Delete profile and associated data |
 | POST | `/api/profiles/verify` | Verify PIN (body: `{ profileId, pin }`) |
+| POST | `/api/devices/pair` | Generate one-time setup token for QR pairing (body: `{ profileId, deviceName?, pin? }`) |
+| POST | `/api/devices/confirm` | Exchange setup token for permanent API token (body: `{ setupToken }`) |
+| DELETE | `/api/devices/[token]` | Revoke a paired device |
+| GET | `/api/devices?profileId=` | List paired devices |
+| GET | `/api/sync/manifest` | Version hashes for all data types (sync change detection) |
+| GET | `/api/sync/domains` | All domains with their chapters |
+| GET | `/api/sync/questions?since=` | Practice questions with optional timestamp filter |
+| GET | `/api/sync/study-guides?since=` | AI study guides with optional timestamp filter |
+| GET | `/api/sync/articles` | Article metadata list |
+| GET | `/api/sync/progress?profileId=&since=` | Download user progress |
+| POST | `/api/sync/progress` | Batch upload quiz sessions, attempts, and chapter progress |
 | POST | `/api/quiz` | Start a new quiz session (body: `{ type, domainId?, profileId? }`) |
 | PUT | `/api/quiz` | Submit an answer (body: `{ sessionId, questionId, selectedAnswerIndex }`) |
 | GET | `/api/quiz?sessionId=` | Get quiz results with attempt history |
@@ -95,6 +110,8 @@ docker run -p 3000:3000 az104-study
 | POST | `/api/chapters/[chapterId]` | Mark chapter complete/incomplete (body: `{ action, profileId, timeSpentSeconds? }`) |
 | GET | `/api/articles/[articleId]` | Fetch article content from Microsoft Learn |
 | GET | `/api/study-guides?articleId=` | Fetch AI-generated study guide for an article |
+| GET | `/api/questions` | Question summary statistics (total, by domain, by difficulty) |
+| GET | `/api/domains` | Domain metadata list |
 
 ## Database
 
@@ -135,10 +152,14 @@ npm run db:generate
 │   │   │   ├── analytics/            # Analytics data endpoint
 │   │   │   ├── articles/             # Microsoft Learn article proxy
 │   │   │   ├── chapters/             # Chapter progress (persisted to DB)
+│   │   │   ├── devices/              # Device pairing + QR code auth
+│   │   │   ├── domains/              # Exam domain metadata
 │   │   │   ├── profiles/             # Multi-profile CRUD + PIN verification
+│   │   │   ├── questions/            # Question stats + AI generation
 │   │   │   ├── quiz/                 # Quiz engine endpoints
-│   │   │   ├── study-guides/         # AI study guide endpoint
-│   │   │   └── study-articles/       # Parsed study articles
+│   │   │   ├── study-guides/         # AI study guide endpoints
+│   │   │   ├── study-articles/       # Parsed study articles
+│   │   │   └── sync/                 # Offline-sync API (manifest, data, progress)
 │   │   ├── chapters/                 # Study material viewer page
 │   │   ├── quiz/                     # Quiz pages
 │   │   ├── analytics/                # Analytics page
@@ -206,6 +227,6 @@ The app supports multiple independent profiles, each with isolated progress:
 ## Known Limitations
 
 - **sql.js WASM** — The database runs in-process via sql.js WASM. Large datasets may impact memory usage. The DB file is loaded at startup and saved on every write operation.
-- **No authentication** — The app is local-first with no user authentication. Profiles are stored locally with PIN protection for casual privacy.
-- **Study content** — Article content is fetched live from Microsoft Learn. Offline access is not supported without a network connection.
+- **No authentication** — The app is local-first with no user authentication. Profiles are stored locally with PIN protection for casual privacy. The sync API uses bearer tokens for device identity, not user accounts.
+- **Offline access** — Article content is fetched live from Microsoft Learn and cached in-browser during a session. A companion Android app (separate project) provides full offline support via the sync API.
 - **AI quality** — Study guides and generated questions depend on the local Ollama model. Results may vary based on the model and prompt.
