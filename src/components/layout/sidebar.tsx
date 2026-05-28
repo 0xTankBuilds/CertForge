@@ -115,6 +115,17 @@ export function Sidebar({ defaultCollapsed = false }: SidebarProps) {
           </Link>
         ))}
       </nav>
+      {/* Mobile settings link */}
+      <div className="border-t border-slate-700 p-3">
+        <Link
+          href="/settings"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+        >
+          <Settings className="h-5 w-5" />
+          <span>Settings</span>
+        </Link>
+      </div>
     </div>
   );
 
