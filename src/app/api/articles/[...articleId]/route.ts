@@ -1,13 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AZ104_ARTICLES } from "@/lib/az104-mapping";
 
-/**
- * Microsoft Learn API route for fetching article content.
- * Uses Incremental Static Regeneration (ISR) with revalidation.
- */
 export const maxDuration = 60;
 
 const VALID_ARTICLE_IDS = new Set(AZ104_ARTICLES.map((a) => a.id));
+
+/** Extract text content between two HTML tags. */
+function extractTag(html: string, tag: string): string {
+  const match = html.match(
+    new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i")
+  );
+  return match ? match[1].trim() : "";
+}
+
+/** Minimal inline CSS so the article is readable without external stylesheets. */
+function wrapContent(title: string, mainHtml: string, baseUrl: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <base href="${baseUrl}"/>
+  <title>${title}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; padding: 1rem 1.5rem; max-width: 1000px; margin: 0 auto; }
+    h1, h2, h3 { color: #0078d4; }
+    pre, code { font-family: "Cascadia Code", "Fira Code", Consolas, monospace; background: #f5f5f5; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em; }
+    pre { padding: 1rem; overflow-x: auto; }
+    pre code { background: none; padding: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: left; }
+    th { background: #f0f0f0; }
+    img { max-width: 100%; height: auto; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a2e; color: #e0e0e0; }
+      pre, code { background: #2d2d44; }
+      th { background: #2d2d44; }
+      th, td { border-color: #444; }
+    }
+  </style>
+</head>
+<body>${mainHtml}</body>
+</html>`;
+}
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ articleId: string[] }> }) {
   const segments = await params;
@@ -17,31 +53,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Invalid articleId" }, { status: 400 });
   }
 
+  const articleMeta = AZ104_ARTICLES.find((a) => a.id === articleId);
+
   try {
-    // Fetch content from Microsoft Learn Docs API
-    const docsUrl = `https://learn.microsoft.com/api/contribution/articles?filter=module%3A%27${encodeURIComponent(
-      articleId
-    )}%27`;
-
-    // Fetch with a timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    const docsResponse = await fetch(docsUrl, {
-      signal: controller.signal,
-      headers: {
-        "Accept-Language": "en-us",
-      },
+    // Fetch article page directly from Microsoft Learn
+    const articleUrl = `https://learn.microsoft.com/en-us/azure/${articleId}`;
+    const response = await fetch(articleUrl, {
+      signal: AbortSignal.timeout?.(15000) ?? undefined,
+      headers: { "Accept-Language": "en-us" },
     });
-    clearTimeout(timeoutId);
 
-    if (!docsResponse.ok) {
-      console.error(
-        `Failed to fetch article ${articleId}:`,
-        docsResponse.statusText
-      );
-      // Fallback: return mock content so the app can at least render something
-      const articleMeta = AZ104_ARTICLES.find((a) => a.id === articleId);
+    if (!response.ok) {
+      console.error(`Failed to fetch article ${articleId}:`, response.statusText);
       return NextResponse.json(
         {
           success: true,
@@ -61,77 +84,76 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       );
     }
 
-    const docsData = await docsResponse.json();
+    const html = await response.text();
 
-    // Extract article content
-    const article = docsData.data?.find(
-      (item: { module: { id: string } }) => item.module.id === articleId
-    );
+    // Extract page title from <title> or <h1>
+    const pageTitle =
+      extractTag(html, "title") || articleMeta?.title || articleId;
 
-    if (!article) {
+    // Extract <main> content — the article body
+    const mainContent = extractTag(html, "main");
+
+    if (!mainContent) {
+      console.error(`No <main> content found for article ${articleId}`);
       return NextResponse.json(
-        { error: "Article not found", articleId },
-        { status: 404 }
+        {
+          success: true,
+          data: {
+            articleId,
+            title: articleMeta?.title ?? articleId,
+            html: generateFallbackHtml(articleMeta?.title ?? articleId),
+            breadcrumb: [{ text: "Home", url: "/" }],
+            relatedModules: [],
+          },
+        },
+        {
+          headers: { "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400" },
+        }
       );
     }
 
-    // Get the main content
-    const contentUrl = article.content?.[0]?.url;
+    // Derive a base URL from the article URL so relative CSS / image links work
+    const lastSlash = articleUrl.lastIndexOf("/");
+    const baseUrl = lastSlash > 0 ? articleUrl.substring(0, lastSlash + 1) : articleUrl;
 
-    if (!contentUrl) {
-      console.error("No content URL found for article:", article);
-      return NextResponse.json(
-        { error: "Content not available", articleId },
-        { status: 404 }
-      );
-    }
+    const wrappedHtml = wrapContent(pageTitle, mainContent, baseUrl);
 
-    // Fetch the actual content HTML
-    const contentResponse = await fetch(contentUrl, {
-      headers: {
-        "Accept-Language": "en-us",
-      },
-    });
-
-    if (!contentResponse.ok) {
-      console.error(
-        `Failed to fetch content for article ${articleId}:`,
-        contentResponse.statusText
-      );
-      return NextResponse.json(
-        { error: "Content fetch failed", articleId },
-        { status: 500 }
-      );
-    }
-
-    const htmlContent = await contentResponse.text();
-
-    // Return the content with caching headers
-    // ISR is handled by Next.js automatically, but we set explicit headers
     return NextResponse.json(
       {
         success: true,
         data: {
           articleId,
-          title: article.title,
-          html: htmlContent,
-          breadcrumb: article.breadcrumb,
-          relatedModules: article.relatedModules,
+          title: pageTitle,
+          html: wrappedHtml,
+          breadcrumb: [{ text: "Home", url: "/" }],
+          relatedModules: [],
         },
       },
       {
         headers: {
-          // ISR caching - Next.js handles this automatically
-          "Cache-Control":
-            "s-maxage=3600, stale-while-revalidate=86400", // 1 hour max-age, can serve stale for 24h
+          "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
         },
       }
     );
   } catch (error) {
     console.error("Error fetching article:", error);
+    // Return fallback content instead of a 500 so the app can still show something
     return NextResponse.json(
-      { error: "Internal server error", message: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
+      {
+        success: true,
+        data: {
+          articleId,
+          title: articleMeta?.title ?? articleId,
+          html: generateFallbackHtml(articleMeta?.title ?? articleId),
+          breadcrumb: [{ text: "Home", url: "/" }],
+          relatedModules: [],
+        },
+      },
+      {
+        headers: {
+          "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
+        },
+      }
     );
   }
 }
