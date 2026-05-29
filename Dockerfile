@@ -19,8 +19,11 @@ COPY src/ ./src/
 # Ensure public directory exists (even if empty, for Next.js standalone)
 RUN mkdir -p public
 
-# Build the app and seed the database
+# Build the app
 RUN npm run build
+
+# Seed after build so changes to seed.ts don't invalidate build cache
+COPY seed.ts ./
 RUN npm run db:seed || echo "Seed skipped (data may already exist)"
 
 # ---- Standalone Output Stage ----
@@ -31,6 +34,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOSTNAME="0.0.0.0"
 EXPOSE 3000
+
+# Copy pre-seeded database to a seed location (PVC mount at /app/data hides image content)
+COPY --from=builder /app/data /app/seed-data
 
 # Copy standalone output from builder
 COPY --from=builder /app/.next/standalone ./
@@ -43,4 +49,5 @@ COPY --from=builder /app/node_modules/sql.js/dist/sql-wasm.wasm ./node_modules/s
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
 
-CMD ["node", "server.js"]
+# If PVC is empty, copy the pre-seeded database; then start server
+CMD ["sh", "-c", "if [ ! -f /app/data/az104.db ] && [ -f /app/seed-data/az104.db ]; then cp /app/seed-data/az104.db /app/data/az104.db; fi && exec node server.js"]

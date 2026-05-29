@@ -58,8 +58,11 @@ function createTables(sqlJsDb: SqlJsDatabase) {
       score REAL,
       total_questions INTEGER NOT NULL,
       answered_questions INTEGER NOT NULL DEFAULT 0,
+      profile_id TEXT,
+      domain_id TEXT,
       started_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT},
-      completed_at INTEGER
+      completed_at INTEGER,
+      updated_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS questions (
       id TEXT PRIMARY KEY,
@@ -72,7 +75,8 @@ function createTables(sqlJsDb: SqlJsDatabase) {
       explanation TEXT NOT NULL,
       difficulty TEXT NOT NULL,
       source_reference TEXT,
-      created_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT}
+      created_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT},
+      updated_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS question_attempts (
       id TEXT PRIMARY KEY,
@@ -89,7 +93,8 @@ function createTables(sqlJsDb: SqlJsDatabase) {
       article_id TEXT NOT NULL,
       title TEXT NOT NULL,
       content TEXT NOT NULL,
-      created_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT}
+      created_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT},
+      updated_at INTEGER
     );
   `);
 }
