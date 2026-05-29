@@ -12,7 +12,7 @@ export function QuizPage() {
     <div className="space-y-4 md:space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Practice Questions</h1>
-        <p className="text-muted-foreground">Test your knowledge with AZ-104 exam-style questions</p>
+        <p className="text-muted-foreground">Test your knowledge with exam-style questions</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

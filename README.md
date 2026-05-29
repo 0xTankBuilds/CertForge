@@ -1,11 +1,11 @@
-# AZ-104 Exam Study App
+# CertForge
 
-A web application to help prepare for the Microsoft Azure AZ-104 certification exam. Fetches live content from Microsoft Learn, provides chapter-by-chapter study navigation with AI-generated study guides, and includes a quiz engine with instant feedback across all six exam domains. Supports multiple profiles with optional PIN protection, achievements, and progress tracking.
+A web application to help prepare for Microsoft Azure certification exams. Fetches live content from Microsoft Learn, provides chapter-by-chapter study navigation with AI-generated study guides, and includes a quiz engine with instant feedback across all exam domains. Supports multiple profiles with optional PIN protection, achievements, and progress tracking.
 
 ## Features
 
 - **Multi-Profile System** — Create separate profiles for multiple users. Optionally protect profiles with a 4-digit PIN.
-- **Study Material Viewer** — Browse AZ-104 exam domains as a navigable chapter list. Click into articles fetched in real-time from Microsoft Learn.
+- **Study Material Viewer** — Browse Azure certification exam domains as a navigable chapter list. Click into articles fetched in real-time from Microsoft Learn.
 - **AI Study Guides** — Each article includes an AI-generated study guide (via local Ollama) with structured sections, comparison tables, and exam tips.
 - **Question Generator** — Generate custom practice questions on-demand from the settings page, filtered by domain and difficulty.
 - **Quiz Engine** — 150+ exam-style questions across all domains. Multiple choice, true/false, and scenario-based questions. Instant feedback with explanations. Supports comprehensive or domain-specific practice.
@@ -62,8 +62,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. On first vi
 docker compose up --build
 
 # Or run the standalone container
-docker build -t az104-study .
-docker run -p 3000:3000 az104-study
+docker build -t certforge .
+docker run -p 3000:3000 certforge
 ```
 
 ## Routes
@@ -94,11 +94,11 @@ docker run -p 3000:3000 az104-study
 | POST | `/api/devices/confirm` | Exchange setup token for permanent API token (body: `{ setupToken }`) |
 | DELETE | `/api/devices/[token]` | Revoke a paired device |
 | GET | `/api/devices?profileId=` | List paired devices |
-| GET | `/api/sync/manifest` | Version hashes for all data types (sync change detection) |
-| GET | `/api/sync/domains` | All domains with their chapters |
+| GET | `/api/sync/manifest?certId=` | Version hashes for all data types (sync change detection) |
+| GET | `/api/sync/domains?certId=` | All domains with their chapters |
 | GET | `/api/sync/questions?since=` | Practice questions with optional timestamp filter |
 | GET | `/api/sync/study-guides?since=` | AI study guides with optional timestamp filter |
-| GET | `/api/sync/articles` | Article metadata list |
+| GET | `/api/sync/articles?certId=` | Article metadata list (scoped to cert) |
 | GET | `/api/sync/progress?profileId=&since=` | Download user progress |
 | POST | `/api/sync/progress` | Batch upload quiz sessions, attempts, and chapter progress |
 | POST | `/api/quiz` | Start a new quiz session (body: `{ type, domainId?, profileId? }`) |
@@ -108,14 +108,15 @@ docker run -p 3000:3000 az104-study
 | GET | `/api/achievements?profileId=` | Achievement progress and earned badges |
 | GET | `/api/chapters/[chapterId]` | Get chapter progress for a profile |
 | POST | `/api/chapters/[chapterId]` | Mark chapter complete/incomplete (body: `{ action, profileId, timeSpentSeconds? }`) |
-| GET | `/api/articles/[articleId]` | Fetch article content from Microsoft Learn |
+| GET | `/api/certifications` | List available certifications |
+| GET | `/api/articles/[articleId]?certId=` | Fetch article content from Microsoft Learn (scoped to cert) |
 | GET | `/api/study-guides?articleId=` | Fetch AI-generated study guide for an article |
 | GET | `/api/questions` | Question summary statistics (total, by domain, by difficulty) |
 | GET | `/api/domains` | Domain metadata list |
 
 ## Database
 
-The app uses SQLite via sql.js (WASM-based). The database is stored as a single file at `data/az104.db`. All progress data (chapter completion, quiz sessions, question attempts, profiles) is persisted to disk on every write operation.
+The app uses SQLite via sql.js (WASM-based). The database is stored as a single file at `data/certforge.db`. All progress data (chapter completion, quiz sessions, question attempts, profiles) is persisted to disk on every write operation.
 
 ```bash
 # Seed the database with domains, chapters, and practice questions
@@ -141,6 +142,8 @@ npm run db:generate
 | `npm run db:seed` | Seed database with initial data |
 | `npm run db:generate` | Generate Drizzle migrations |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest test suite |
+| `npm run test:watch` | Run tests in watch mode |
 
 ## Project Structure
 
@@ -152,6 +155,7 @@ npm run db:generate
 │   │   │   ├── analytics/            # Analytics data endpoint
 │   │   │   ├── articles/             # Microsoft Learn article proxy
 │   │   │   ├── chapters/             # Chapter progress (persisted to DB)
+│   │   │   ├── certifications/       # Available certifications list
 │   │   │   ├── devices/              # Device pairing + QR code auth
 │   │   │   ├── domains/              # Exam domain metadata
 │   │   │   ├── profiles/             # Multi-profile CRUD + PIN verification
@@ -166,6 +170,7 @@ npm run db:generate
 │   │   └── page.tsx                  # Dashboard
 │   ├── components/
 │   │   ├── analytics/                # Analytics page component
+│   │   ├── cert/                     # CertProvider context + CertSelector dropdown
 │   │   ├── dashboard/                # Dashboard + Achievements components
 │   │   ├── layout/                   # Sidebar, Header, DashboardLayout
 │   │   ├── profiles/                 # ProfileProvider, ProfileGate, ProfilePicker, PinDialog
@@ -173,16 +178,15 @@ npm run db:generate
 │   │   ├── study/                    # ChapterList, StudyPage, MarkCompleteButton
 │   │   └── ui/                       # shadcn/ui primitives
 │   ├── db/
-│   │   ├── schema.ts                 # Drizzle ORM schema (7 tables)
+│   │   ├── schema.ts                 # Drizzle ORM schema (8 tables)
 │   │   └── drizzle.ts                # Database client singleton + raw DB access + auto-migration
 │   ├── lib/
-│   │   ├── az104-mapping.ts          # AZ-104 domain/article mapping
+│   │   ├── cert-data.ts              # Certification domain/article lookup
+│   │   ├── az104-mapping.ts          # AZ-104 static data definition
 │   │   ├── html-parser.ts            # Microsoft Learn HTML parser
 │   │   ├── microsoft-learn-api.ts    # MS Learn API client
 │   │   ├── ollama.ts                 # Ollama AI client (study guides)
 │   │   └── ms-learn.ts               # Article fetch + parse orchestration
-│   ├── components/
-│   │   └── theme-provider.tsx        # Dark/light theme provider
 │   └── types/
 │       └── index.ts                  # Shared TypeScript types
 ├── seed.ts                           # Database seed script (domains, chapters, questions)
@@ -191,8 +195,12 @@ npm run db:generate
 ├── Dockerfile                        # Multi-stage Docker build
 ├── docker-compose.yml                # Docker Compose config
 ├── drizzle.config.ts                 # Drizzle Kit configuration
+├── vitest.config.ts                  # Vitest test configuration
+├── test-setup.ts                     # Test environment setup
 ├── tailwind.config.mjs               # Tailwind CSS configuration
-└── next.config.mjs                   # Next.js configuration
+├── next.config.mjs                   # Next.js configuration
+├── HANDOVER-APP.md                   # Companion app handover document
+└── CLAUDE.md                         # Project instructions for Claude Code
 ```
 
 ## AI Features

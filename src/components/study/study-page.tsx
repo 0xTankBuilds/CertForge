@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, ArrowRight, ArrowLeft, ExternalLink } from "lucide-react";
 import { getArticle } from "@/lib/microsoft-learn-api";
 import { parseMicrosoftLearnContent } from "@/lib/html-parser";
-import { AZ104_DOMAIN_CHAPTERS, AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getDomainChapters, getArticles } from "@/lib/cert-data";
 import sanitizeHtml from "sanitize-html";
 import { MarkCompleteButton } from "@/components/study/mark-complete-button";
 import { GenerateGuideButton } from "@/components/study/generate-guide-button";
@@ -16,17 +16,22 @@ import { marked } from "marked";
 export async function StudyPage({
   chapterId = "1",
   topic,
+  certId = "az-104",
 }: {
   chapterId?: string;
   topic?: string;
+  certId?: string;
 }) {
+  const chapters = getDomainChapters(certId);
+  const articles = getArticles(certId);
+
   const chapterIndex = parseInt(chapterId, 10) - 1 || 0;
-  const chapter = AZ104_DOMAIN_CHAPTERS[chapterIndex] || AZ104_DOMAIN_CHAPTERS[0];
+  const chapter = chapters[chapterIndex] || chapters[0];
   const chapterTitle = chapter?.title || "Study Material";
 
   // Find articles belonging to this chapter's domain
   const domainId = chapter?.id;
-  const domainArticles = AZ104_ARTICLES.filter((a) => a.domainId === domainId);
+  const domainArticles = articles.filter((a) => a.domainId === domainId);
 
   // Determine which article to show
   const currentArticle = topic
@@ -67,8 +72,8 @@ export async function StudyPage({
   const nextArticle = currentIdx < domainArticles.length - 1 ? domainArticles[currentIdx + 1] : null;
 
   // Determine prev/next chapters
-  const prevChapter = chapterIndex > 0 ? AZ104_DOMAIN_CHAPTERS[chapterIndex - 1] : null;
-  const nextChapter = chapterIndex < AZ104_DOMAIN_CHAPTERS.length - 1 ? AZ104_DOMAIN_CHAPTERS[chapterIndex + 1] : null;
+  const prevChapter = chapterIndex > 0 ? chapters[chapterIndex - 1] : null;
+  const nextChapter = chapterIndex < chapters.length - 1 ? chapters[chapterIndex + 1] : null;
 
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
@@ -212,7 +217,7 @@ export async function StudyPage({
 
       {/* Chapter cards */}
       <div className="grid gap-4 md:grid-cols-2">
-        {AZ104_DOMAIN_CHAPTERS.map((c, idx) => (
+        {chapters.map((c, idx) => (
           <Link key={c.id} href={`/chapters?chapterId=${idx + 1}`}>
             <Card className="hover:shadow-md transition-shadow cursor-pointer">
               <CardHeader>

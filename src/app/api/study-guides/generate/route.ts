@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, getRawDb, saveDbToFile } from "@/db/drizzle";
 import crypto from "crypto";
-import { AZ104_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { getArticles, getDomainChapters } from "@/lib/cert-data";
 import { getArticle } from "@/lib/microsoft-learn-api";
 import { generateStudyGuide } from "@/lib/ollama";
 
@@ -30,14 +30,15 @@ function cleanupContent(content: string): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { articleId, ollamaHost } = body as { articleId: string; ollamaHost?: string };
+    const { articleId, ollamaHost, certId = "az-104" } = body as { articleId: string; ollamaHost?: string; certId?: string };
 
     if (!articleId) {
       return NextResponse.json({ error: "articleId is required" }, { status: 400 });
     }
 
     // Find the article in our mapping
-    const articleMeta = AZ104_ARTICLES.find((a) => a.id === articleId);
+    const articles = getArticles(certId);
+    const articleMeta = articles.find((a) => a.id === articleId);
     if (!articleMeta) {
       return NextResponse.json({ error: `Unknown article: ${articleId}` }, { status: 404 });
     }
@@ -84,7 +85,8 @@ export async function POST(request: NextRequest) {
 
     // Store in database
     const domainId = articleMeta.domainId;
-    const chapter = AZ104_DOMAIN_CHAPTERS.find((c) => c.id === domainId);
+    const chapters = getDomainChapters(certId);
+    const chapter = chapters.find((c) => c.id === domainId);
     const cleanedContent = cleanupContent(guideContent);
     const guideId = crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);

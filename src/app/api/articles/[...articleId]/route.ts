@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 
 export const maxDuration = 60;
-
-const VALID_ARTICLE_IDS = new Set(AZ104_ARTICLES.map((a) => a.id));
 
 /** Extract text content between two HTML tags. */
 function extractTag(html: string, tag: string): string {
@@ -48,12 +46,15 @@ function wrapContent(title: string, mainHtml: string, baseUrl: string): string {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ articleId: string[] }> }) {
   const segments = await params;
   const articleId = segments.articleId?.join("/");
+  const certCode = request.nextUrl.searchParams.get("certId") || "az-104";
+  const articles = getArticles(certCode);
+  const validIds = new Set(articles.map((a) => a.id));
 
-  if (!articleId || !VALID_ARTICLE_IDS.has(articleId)) {
+  if (!articleId || !validIds.has(articleId)) {
     return NextResponse.json({ error: "Invalid articleId" }, { status: 400 });
   }
 
-  const articleMeta = AZ104_ARTICLES.find((a) => a.id === articleId);
+  const articleMeta = articles.find((a) => a.id === articleId);
 
   try {
     // Fetch article page directly from Microsoft Learn
@@ -168,7 +169,7 @@ function generateFallbackHtml(title: string): string {
     <h1>${title}</h1>
     <div class="placeholder">
       <p><strong>Study Guide Content</strong></p>
-      <p>This article is part of the AZ-104 study materials. Please visit Microsoft Learn for the full content.</p>
+      <p>This article is part of the certification study materials. Please visit Microsoft Learn for the full content.</p>
     </div>
     <p class="note">Content from Microsoft Learn is currently unavailable. The article content will appear here once fetched.</p>
   </body></html>`;

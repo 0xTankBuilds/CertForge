@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { Achievements } from "@/components/dashboard/achievements";
 import { useProfile } from "@/components/profiles/profile-provider";
+import { useCert } from "@/components/cert/cert-provider";
 
 interface DomainProgress {
   id: string;
@@ -55,16 +56,17 @@ interface AchievementsData {
   totalCount: number;
 }
 
-function getStreakInfo(streak: number): { label: string; icon: typeof Flame; color: string } {
+function getStreakInfo(streak: number, certCode?: string): { label: string; icon: typeof Flame; color: string } {
   if (streak === 0) return { label: "Start studying to begin a streak", icon: Coffee, color: "text-muted-foreground" };
   if (streak < 3) return { label: `${streak}-day streak — keep it up!`, icon: Sun, color: "text-amber-500" };
   if (streak < 7) return { label: `${streak}-day streak — on fire!`, icon: Flame, color: "text-orange-500" };
   if (streak < 14) return { label: `${streak}-day streak — unstoppable!`, icon: Award, color: "text-purple-500" };
-  return { label: `${streak}-day streak — AZ-104 ready!`, icon: Rocket, color: "text-green-500" };
+  return { label: `${streak}-day streak — ${certCode?.toUpperCase() ?? "Cert"} ready!`, icon: Rocket, color: "text-green-500" };
 }
 
 export function DashboardPage() {
   const { profile } = useProfile();
+  const { selectedCert } = useCert();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [achievements, setAchievements] = useState<AchievementsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,7 +92,7 @@ export function DashboardPage() {
         (Math.min(data.chaptersCompleted * 10, 35))
       ))
     : 0;
-  const streakInfo = getStreakInfo(data?.studyStreak ?? 0);
+  const streakInfo = getStreakInfo(data?.studyStreak ?? 0, selectedCert?.code);
   const StreakIcon = streakInfo.icon;
 
   const cards = [
@@ -135,7 +137,11 @@ export function DashboardPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Track your AZ-104 exam preparation progress</p>
+        <p className="text-muted-foreground">
+          {selectedCert
+            ? `Track your ${selectedCert.name} exam preparation progress`
+            : "Track your certification exam preparation progress"}
+        </p>
       </div>
 
       {/* Top stats */}

@@ -9,7 +9,7 @@ import { examDomains, chapters, questions } from "./src/db/schema";
 // Database configuration
 // ============================================================================
 
-const DB_PATH = path.join(process.cwd(), "data", "az104.db");
+const DB_PATH = path.join(process.cwd(), "data", "certforge.db");
 
 async function getDb(): Promise<{ db: ReturnType<typeof drizzle>; sqlJsDb: SqlJsDatabase }> {
   const SQL = await initSqlJs();
@@ -33,8 +33,16 @@ async function getDb(): Promise<{ db: ReturnType<typeof drizzle>; sqlJsDb: SqlJs
 function createTables(sqlJsDb: SqlJsDatabase) {
   const TS_DEFAULT = (Date.now() - 86400000).toString(); // yesterday as fallback
   sqlJsDb.run(`
+    CREATE TABLE IF NOT EXISTS certifications (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT ${TS_DEFAULT}
+    );
     CREATE TABLE IF NOT EXISTS exam_domains (
       id TEXT PRIMARY KEY,
+      cert_id TEXT REFERENCES certifications(id) NOT NULL,
       name TEXT NOT NULL,
       description TEXT NOT NULL,
       weight REAL NOT NULL,
@@ -104,12 +112,12 @@ function createTables(sqlJsDb: SqlJsDatabase) {
 // ============================================================================
 
 const domains = [
-  { name: "Domain 1: Identity", description: "Microsoft Entra ID, Hybrid Identities, and Identity Protection", weight: 20, microsoftLearnModuleId: "1" },
-  { name: "Domain 2: Storage", description: "Azure Storage Accounts, Blob, File Shares, and Storage Security", weight: 15, microsoftLearnModuleId: "2" },
-  { name: "Domain 3: Compute", description: "Virtual Machines, App Service, Containers, and ACI", weight: 25, microsoftLearnModuleId: "3" },
-  { name: "Domain 4: Networking", description: "Virtual Networks, DNS, VPN, Load Balancer, and Application Gateway", weight: 25, microsoftLearnModuleId: "4" },
-  { name: "Domain 5: Monitoring", description: "Azure Monitor, Alerts, Log Analytics, and Backup", weight: 10, microsoftLearnModuleId: "5" },
-  { name: "Domain 6: Governance", description: "Resource Manager, Policy, RBAC, and Cost Management", weight: 5, microsoftLearnModuleId: "6" },
+  { name: "Domain 1: Identity", description: "Microsoft Entra ID, Hybrid Identities, and Identity Protection", weight: 20, microsoftLearnModuleId: "1", certId: "" },
+  { name: "Domain 2: Storage", description: "Azure Storage Accounts, Blob, File Shares, and Storage Security", weight: 15, microsoftLearnModuleId: "2", certId: "" },
+  { name: "Domain 3: Compute", description: "Virtual Machines, App Service, Containers, and ACI", weight: 25, microsoftLearnModuleId: "3", certId: "" },
+  { name: "Domain 4: Networking", description: "Virtual Networks, DNS, VPN, Load Balancer, and Application Gateway", weight: 25, microsoftLearnModuleId: "4", certId: "" },
+  { name: "Domain 5: Monitoring", description: "Azure Monitor, Alerts, Log Analytics, and Backup", weight: 10, microsoftLearnModuleId: "5", certId: "" },
+  { name: "Domain 6: Governance", description: "Resource Manager, Policy, RBAC, and Cost Management", weight: 5, microsoftLearnModuleId: "6", certId: "" },
 ];
 
 const chapterPaths: Record<string, Array<{ title: string; msArticleId: string; contentUrl: string }>> = {
@@ -407,11 +415,20 @@ async function seed() {
   const { db, sqlJsDb } = await getDb();
   createTables(sqlJsDb);
 
-  // Insert domains
   const now = new Date();
+
+  // Insert certification
+  const certId = crypto.randomUUID();
+  sqlJsDb.run(
+    `INSERT OR IGNORE INTO certifications (id, code, name, description, created_at) VALUES (?, ?, ?, ?, ?)`,
+    [certId, "az-104", "Azure Administrator AZ-104", "Microsoft Certified: Azure Administrator Associate", now.getTime()],
+  );
+  console.log(`✅ Inserted AZ-104 certification\n`);
+
+  // Insert domains
   const insertedDomains = await db
     .insert(examDomains)
-    .values(domains.map((d) => ({ id: crypto.randomUUID(), ...d, createdAt: now })))
+    .values(domains.map((d) => ({ id: crypto.randomUUID(), ...d, certId, createdAt: now })))
     .onConflictDoNothing()
     .returning();
 

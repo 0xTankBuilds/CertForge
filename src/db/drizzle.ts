@@ -7,7 +7,7 @@ import * as schema from "./schema";
 let sqlJsDb: SqlJsDatabase | null = null;
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 
-const DB_PATH = path.join(process.cwd(), "data", "az104.db");
+const DB_PATH = path.join(process.cwd(), "data", "certforge.db");
 
 export async function getDb() {
   if (dbInstance) return dbInstance;
@@ -27,6 +27,28 @@ export async function getRawDb() {
     sqlJsDb = new SQL.Database();
     console.warn(`Could not load DB from ${DB_PATH}: ${error instanceof Error ? error.message : error}`);
     console.info("No existing database found, creating new in-memory instance.");
+  }
+
+  // Create certifications table if missing
+  sqlJsDb.run(`CREATE TABLE IF NOT EXISTS certifications (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`);
+
+  // Add cert_id to exam_domains if missing
+  try {
+    const domainCols = sqlJsDb.exec("PRAGMA table_info(exam_domains)");
+    if (domainCols.length > 0) {
+      const cols = domainCols[0].values.map((r) => r[1] as string);
+      if (!cols.includes("cert_id")) {
+        sqlJsDb.run("ALTER TABLE exam_domains ADD COLUMN cert_id TEXT");
+      }
+    }
+  } catch {
+    // exam_domains table may not exist yet
   }
 
   // Run migrations to add profile_id columns if missing

@@ -4,18 +4,20 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { fetchStudyArticle } from "@/lib/ms-learn";
-import { AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 
 export const revalidate = 3600; // ISR: revalidate every hour
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const articleId = searchParams.get("articleId");
+  const certCode = searchParams.get("certId") || "az-104";
+  const articles = getArticles(certCode);
 
   // Return a list of available articles when no ID provided
   if (!articleId) {
     return NextResponse.json({
-      articles: AZ104_ARTICLES.map((a) => ({
+      articles: articles.map((a) => ({
         id: a.id,
         title: a.title,
         url: a.url,
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Validate articleId against known list
-  const VALID_ARTICLE_IDS = new Set(AZ104_ARTICLES.map((a) => a.id));
+  const VALID_ARTICLE_IDS = new Set(articles.map((a) => a.id));
   if (!VALID_ARTICLE_IDS.has(articleId)) {
     return NextResponse.json({ success: false, error: "Invalid articleId" }, { status: 400 });
   }

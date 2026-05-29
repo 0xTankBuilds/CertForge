@@ -98,7 +98,7 @@ export function ProfilePicker() {
           <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary mb-4">
             <GraduationCap className="h-7 w-7 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold">AZ-104 Study</h1>
+          <h1 className="text-2xl font-bold">CertForge</h1>
           <p className="text-muted-foreground mt-1">Select or create a profile to continue</p>
         </div>
 

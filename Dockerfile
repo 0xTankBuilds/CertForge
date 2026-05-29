@@ -50,4 +50,4 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
 
 # If PVC is empty, copy the pre-seeded database; then start server
-CMD ["sh", "-c", "if [ ! -f /app/data/az104.db ] && [ -f /app/seed-data/az104.db ]; then cp /app/seed-data/az104.db /app/data/az104.db; fi && exec node server.js"]
+CMD ["sh", "-c", "if [ ! -f /app/data/certforge.db ] && [ -f /app/seed-data/certforge.db ]; then cp /app/seed-data/certforge.db /app/data/certforge.db; fi && exec node server.js"]

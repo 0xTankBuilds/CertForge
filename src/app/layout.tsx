@@ -5,6 +5,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ProfileProvider } from "@/components/profiles/profile-provider";
 import { ProfileGate } from "@/components/profiles/profile-gate";
+import { CertProvider } from "@/components/cert/cert-provider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -12,8 +13,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "AZ-104 Study App",
-  description: "Azure Administrator certification exam preparation tool",
+  title: "CertForge",
+  description: "Azure certification exam preparation tool",
 };
 
 export default function RootLayout({
@@ -26,9 +27,11 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ProfileProvider>
-            <ProfileGate>
-              <DashboardLayout>{children}</DashboardLayout>
-            </ProfileGate>
+            <CertProvider>
+              <ProfileGate>
+                <DashboardLayout>{children}</DashboardLayout>
+              </ProfileGate>
+            </CertProvider>
           </ProfileProvider>
         </ThemeProvider>
       </body>

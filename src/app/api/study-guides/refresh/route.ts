@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRawDb, saveDbToFile } from "@/db/drizzle";
-import { AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { ollamaHost } = body as { ollamaHost?: string };
+    const { ollamaHost, certId = "az-104" } = body as { ollamaHost?: string; certId?: string };
 
     const rawDb = await getRawDb();
 
@@ -13,10 +13,12 @@ export async function POST(request: NextRequest) {
     rawDb.run("DELETE FROM study_guides");
     await saveDbToFile();
 
+    const articleCount = getArticles(certId).length;
+
     return NextResponse.json({
       success: true,
-      message: `Cleared study guides. Regenerating ${AZ104_ARTICLES.length} articles...`,
-      total: AZ104_ARTICLES.length,
+      message: `Cleared study guides. Regenerating ${articleCount} articles...`,
+      total: articleCount,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";

@@ -64,7 +64,7 @@ export function AnalyticsPage() {
     <div className="space-y-4 md:space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Progress</h1>
-        <p className="text-muted-foreground">Track your AZ-104 exam preparation</p>
+        <p className="text-muted-foreground">Track your certification exam preparation</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

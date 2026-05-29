@@ -1,24 +1,35 @@
+"use client";
+
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BookOpen, ChevronRight } from "lucide-react";
-import { AZ104_DOMAINS, AZ104_DOMAIN_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { useCert } from "@/components/cert/cert-provider";
+import { getDomains, getDomainArticles, getDomainChapters } from "@/lib/cert-data";
 
 export function ChapterList() {
+  const { selectedCert } = useCert();
+  const certCode = selectedCert?.code ?? "az-104";
+  const domains = getDomains(certCode);
+  const domainArticlesMap = getDomainArticles(certCode);
+  const domainChapters = getDomainChapters(certCode);
+
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Study Materials</h1>
         <p className="text-muted-foreground">
-          Browse all AZ-104 exam content organized by domain. Click an article to start studying.
+          {selectedCert
+            ? `Browse all ${selectedCert.name} exam content organized by domain. Click an article to start studying.`
+            : "Browse all exam content organized by domain. Click an article to start studying."}
         </p>
       </div>
 
       <div className="grid gap-4 md:gap-6">
-        {AZ104_DOMAINS.map((domain, domainIdx) => {
-          const articles = AZ104_DOMAIN_ARTICLES[domain.id] ?? [];
-          const chapterInfo = AZ104_DOMAIN_CHAPTERS[domainIdx];
+        {domains.map((domain, domainIdx) => {
+          const articles = domainArticlesMap[domain.id] ?? [];
+          const chapterInfo = domainChapters[domainIdx];
           const examWeight = Math.round(domain.weight * 100);
 
           return (

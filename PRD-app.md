@@ -1,8 +1,8 @@
-# AZ-104 Study Companion — Android App PRD
+# CertForge Companion — Android App PRD
 
 ## Overview
 
-A native Android app (Kotlin + Jetpack Compose) that works fully offline for studying AZ-104 Azure Administrator exam content. It syncs progress with the web app when on the home network.
+A native Android app (Kotlin + Jetpack Compose) that works fully offline for studying Azure certification exam content. It syncs progress with the web app when on the home network.
 
 ### Key Features
 - Browse Azure domains, chapters, and articles offline
@@ -26,7 +26,7 @@ A native Android app (Kotlin + Jetpack Compose) that works fully offline for stu
 │             │                       │      │             │            │
 │  ┌──────────▼────────────────────┐  │      │  ┌──────────▼─────────┐  │
 │  │   Repository Layer            │  │◄─HTTP─►  │  sql.js (SQLite)   │  │
-│  │   (SyncAdapter + WorkManager) │  │  sync   │  data/az104.db      │  │
+│  │   (SyncAdapter + WorkManager) │  │  sync   │  data/certforge.db      │  │
 │  └──────────┬────────────────────┘  │      │  └────────────────────┘  │
 │             │                       │      │                          │
 │  ┌──────────▼────────────────────┐  │      │  ┌────────────────────┐  │
@@ -301,7 +301,7 @@ Returns AI-generated study guides for each article.
 ---
 
 #### `GET /api/sync/articles`
-Returns article metadata. This is static data from `AZ104_ARTICLES` — always full sync.
+Returns article metadata. This is static data from the cert data module — always full sync.
 
 **Response (200):**
 ```json

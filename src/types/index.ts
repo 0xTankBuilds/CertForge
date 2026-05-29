@@ -1,4 +1,4 @@
-// Core domain models for the AZ-104 study app
+// Core domain models for the CertForge app
 
 export type QuestionType = "multiple_choice" | "true_false" | "scenario";
 
@@ -6,9 +6,19 @@ export type Difficulty = "easy" | "medium" | "hard";
 
 export type QuizType = "chapter" | "comprehensive";
 
-// Domain (e.g., "Identity, Governance, and Administration")
+// Certification exam
+export interface Certification {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  createdAt: Date;
+}
+
+// Domain within a certification (e.g., "Identity, Governance, and Administration")
 export interface ExamDomain {
   id: string;
+  certId: string;
   name: string;
   description: string;
   weight: number; // percentage weight toward exam

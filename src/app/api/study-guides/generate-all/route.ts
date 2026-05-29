@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRawDb, saveDbToFile } from "@/db/drizzle";
 import crypto from "crypto";
-import { AZ104_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { getArticles, getDomainChapters } from "@/lib/cert-data";
 import { getArticle } from "@/lib/microsoft-learn-api";
 import { generateStudyGuide } from "@/lib/ollama";
 
@@ -30,7 +30,7 @@ function cleanupContent(content: string): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { ollamaHost } = body as { ollamaHost?: string };
+    const { ollamaHost, certId = "az-104" } = body as { ollamaHost?: string; certId?: string };
 
     const rawDb = await getRawDb();
 
@@ -57,7 +57,8 @@ export async function POST(request: NextRequest) {
       stmt.free();
     } catch {}
 
-    const toGenerate = AZ104_ARTICLES.filter((a) => !existingIds.has(a.id));
+    const articles = getArticles(certId);
+    const toGenerate = articles.filter((a) => !existingIds.has(a.id));
 
     if (toGenerate.length === 0) {
       return NextResponse.json({
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
             continue;
           }
 
-          const chapter = AZ104_DOMAIN_CHAPTERS.find((c) => c.id === article.domainId);
+          const chapter = getDomainChapters(certId).find((c) => c.id === article.domainId);
           const cleanedContent = cleanupContent(guideContent);
           const guideId = crypto.randomUUID();
           const now = Math.floor(Date.now() / 1000);

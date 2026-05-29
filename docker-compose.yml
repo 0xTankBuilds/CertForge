@@ -6,7 +6,7 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - az104-data:/app/data
+      - certforge-data:/app/data
     # To generate AI study guides, set OLLAMA_HOST to your Ollama server:
     # For Docker Desktop (macOS/Windows):
     #   environment:
@@ -24,4 +24,4 @@ services:
       retries: 3
 
 volumes:
-  az104-data:
+  certforge-data:

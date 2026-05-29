@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { useProfile } from "@/components/profiles/profile-provider";
+import { CertSelector } from "@/components/cert/cert-selector";
 
 const colorMap: Record<string, string> = {
   blue: "bg-blue-500",
@@ -55,6 +56,8 @@ export function Header() {
 
       {/* Actions */}
       <div className="flex items-center gap-1 md:gap-2">
+        <CertSelector />
+
         <Button
           variant="ghost"
           size="icon"

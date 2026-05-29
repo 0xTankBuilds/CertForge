@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, ArrowLeft } from "lucide-react";
 import { getRawDb } from "@/db/drizzle";
-import { AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 
 interface DomainRow {
   id: string;
@@ -13,7 +13,11 @@ interface DomainRow {
   microsoft_learn_module_id: string;
 }
 
-export default async function QuizChaptersPage() {
+export default async function QuizChaptersPage(props: {
+  searchParams: Promise<{ certId?: string }>;
+}) {
+  const searchParams = await props.searchParams;
+  const certId = searchParams.certId || "az-104";
   const db = await getRawDb();
 
   let domains: DomainRow[] = [];
@@ -27,7 +31,8 @@ export default async function QuizChaptersPage() {
     // Table may not exist yet
   }
 
-  // Fallback if no domains in DB — use AZ104_DOMAINS directly
+  // Fallback if no domains in DB — use cert articles for display
+  const articles = getArticles(certId);
   const hasDomains = domains.length > 0;
 
   return (
@@ -43,7 +48,7 @@ export default async function QuizChaptersPage() {
 
       <div className="grid gap-4">
         {hasDomains ? domains.map((domain, idx) => {
-          const articles = AZ104_ARTICLES.filter((a) => a.domainId === domain.microsoft_learn_module_id);
+          const domainArticles = articles.filter((a) => a.domainId === domain.microsoft_learn_module_id);
           const examWeight = Math.round((domain.weight || 0));
 
           return (
@@ -59,7 +64,7 @@ export default async function QuizChaptersPage() {
                         Domain {idx + 1}: {domain.name.replace(/^Domain \d+: /, "")}
                       </CardTitle>
                       <CardDescription className="text-xs mt-0.5">
-                        {articles.length} articles · {examWeight}% of exam
+                        {domainArticles.length} articles · {examWeight}% of exam
                       </CardDescription>
                     </div>
                   </div>

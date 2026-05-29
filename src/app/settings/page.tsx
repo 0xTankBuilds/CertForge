@@ -20,7 +20,8 @@ import {
   QrCode,
   Trash2,
 } from "lucide-react";
-import { AZ104_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { useCert } from "@/components/cert/cert-provider";
+import { getArticles, getDomainChapters } from "@/lib/cert-data";
 
 const LS_KEY = "ollamaHost";
 
@@ -35,6 +36,11 @@ interface Domain {
 }
 
 export default function SettingsPage() {
+  const { selectedCert } = useCert();
+  const certCode = selectedCert?.code ?? "az-104";
+  const AZ104_ARTICLES = getArticles(certCode);
+  const AZ104_DOMAIN_CHAPTERS = getDomainChapters(certCode);
+
   const [ollamaHost, setOllamaHost] = useState("http://localhost:11434");
   const [saved, setSaved] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -427,7 +433,7 @@ export default function SettingsPage() {
             Generate Practice Questions
           </CardTitle>
           <CardDescription>
-            Create new AZ-104 exam-style questions via AI
+            Create new exam-style questions via AI
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

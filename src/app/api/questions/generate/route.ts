@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRawDb, saveDbToFile } from "@/db/drizzle";
 import crypto from "crypto";
-import { AZ104_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 import { generate } from "@/lib/ollama";
 
 const QUESTION_TYPES = ["multiple_choice", "true_false", "scenario"] as const;
@@ -12,11 +12,12 @@ function buildPrompt(
   domainName: string,
   domainDescription: string,
   articleTitles: string[],
-  difficulty: string
+  difficulty: string,
+  certName: string,
 ): string {
   const articleContext = articleTitles.map((t) => `- ${t}`).join("\n");
 
-  return `You are an Azure certification exam question writer for the AZ-104 (Azure Administrator) exam.
+  return `You are an Azure certification exam question writer for the ${certName} exam.
 
 Generate exactly ${count} exam-style practice questions for the domain "${domainName}".
 
@@ -29,7 +30,7 @@ Difficulty level: ${difficulty}
 
 Requirements for each question:
 - Vary the question types between multiple_choice (4 options), true_false (2 options), and scenario-based (4 options)
-- Make questions realistic and exam-style, similar to actual AZ-104 questions
+- Make questions realistic and exam-style, similar to actual ${certName} questions
 - Each question must have a clear correct answer and a detailed explanation
 - The explanation should be 2-4 sentences and explain WHY the answer is correct and why others are wrong
 - Include specific Azure service names, SKUs, limits, and configuration details
@@ -60,11 +61,13 @@ interface GeneratedQuestion {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { count = 5, domainId, difficulty = "medium", ollamaHost } = body as {
+    const { count = 5, domainId, difficulty = "medium", ollamaHost, certId = "az-104", certName = "Azure Administrator AZ-104" } = body as {
       count?: number;
       domainId?: string;
       difficulty?: string;
       ollamaHost?: string;
+      certId?: string;
+      certName?: string;
     };
 
     if (count < 1 || count > 20) {
@@ -95,13 +98,14 @@ export async function POST(request: NextRequest) {
       } catch {}
 
       // Get article titles for this domain
-      const domainArticles = AZ104_ARTICLES.filter((a) => a.domainId === domainId);
+      const articles = getArticles(certId);
+      const domainArticles = articles.filter((a) => a.domainId === domainId);
       articleTitles = domainArticles.map((a) => a.title);
     } else {
-      articleTitles = AZ104_ARTICLES.map((a) => a.title);
+      articleTitles = getArticles(certId).map((a) => a.title);
     }
 
-    const prompt = buildPrompt(count, domainName, domainDescription, articleTitles, difficulty);
+    const prompt = buildPrompt(count, domainName, domainDescription, articleTitles, difficulty, certName);
 
     const response = await generate(prompt, ollamaHost);
 

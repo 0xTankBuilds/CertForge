@@ -1,4 +1,4 @@
-import { AZ104_DOMAIN_ARTICLES, AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getDomainArticles, getArticles } from "@/lib/cert-data";
 import { buildArticleUrl } from "@/lib/ms-learn";
 
 // Microsoft Learn API client for fetching Azure content
@@ -62,7 +62,7 @@ export class MicrosoftLearnApiClient {
     const response = await fetch(url, {
       headers: {
         Accept: "text/html",
-        "User-Agent": "Mozilla/5.0 (compatible; AZ-104-Study-App/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; CertForge/1.0)",
       },
     });
 
@@ -109,10 +109,11 @@ export class MicrosoftLearnApiClient {
   /**
    * Fetch a list of all available articles
    */
-  async fetchAllArticles(): Promise<MicrosoftLearnArticle[]> {
+  async fetchAllArticles(certId = "az-104"): Promise<MicrosoftLearnArticle[]> {
     const articles: MicrosoftLearnArticle[] = [];
+    const domainArticlesMap = getDomainArticles(certId);
 
-    for (const [domainId, domainArticles] of Object.entries(AZ104_DOMAIN_ARTICLES)) {
+    for (const [, domainArticles] of Object.entries(domainArticlesMap)) {
       for (const article of domainArticles) {
         const fetched = await this.fetchArticle(article.id);
         articles.push(fetched);
@@ -131,15 +132,17 @@ export default microsoftLearnClient;
 /**
  * Get the full Microsoft Learn URL path for an article
  */
-export function getTopicPath(articleId: string): string | null {
+export function getTopicPath(articleId: string, certId = "az-104"): string | null {
   const baseUrl = "https://learn.microsoft.com";
   // Try looking up by articleId first (as a domain key), then fall back
-  const domainArticles = AZ104_DOMAIN_ARTICLES[articleId];
+  const domainArticlesMap = getDomainArticles(certId);
+  const domainArticles = domainArticlesMap[articleId];
   if (domainArticles?.length) {
     return `${baseUrl}/en-us/azure/${domainArticles[0].id}/`;
   }
   // articleId isn't a known domain key; search all articles for a match
-  const match = AZ104_ARTICLES.find((a) => a.id === articleId);
+  const allArticles = getArticles(certId);
+  const match = allArticles.find((a) => a.id === articleId);
   if (match) {
     return `${baseUrl}/en-us/azure/${match.id}/`;
   }

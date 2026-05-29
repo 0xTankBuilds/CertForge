@@ -17,7 +17,6 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Separator as BaseSeparator } from "@/components/ui/separator";
 
 const navItems = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -32,14 +31,12 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex h-full flex-col bg-slate-950 text-slate-100">
       {/* Logo */}
-      <div className="flex h-16 items-center gap-2 px-4">
+      <div className="flex h-16 items-center gap-2 px-4 border-b border-slate-700">
         <GraduationCap className="h-6 w-6 text-blue-400" />
         {!collapsed && (
-          <span className="text-lg font-bold">AZ-104 Study</span>
+          <span className="text-lg font-bold">CertForge</span>
         )}
       </div>
-
-      <BaseSeparator className="my-2 bg-slate-700" />
 
       {/* Nav items */}
       <nav className="flex-1 space-y-1 px-2 py-2">
@@ -97,11 +94,10 @@ export function Sidebar({ defaultCollapsed = false }: SidebarProps) {
   // Mobile: Sheet
   const mobileContent = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2 px-4">
+      <div className="flex h-16 items-center gap-2 px-4 border-b border-slate-700">
         <GraduationCap className="h-6 w-6 text-blue-400" />
-        <span className="text-lg font-bold">AZ-104 Study</span>
+        <span className="text-lg font-bold">CertForge</span>
       </div>
-      <BaseSeparator className="my-2 bg-slate-700" />
       <nav className="flex-1 space-y-1 p-2">
         {navItems.map((item) => (
           <Link
@@ -132,7 +128,7 @@ export function Sidebar({ defaultCollapsed = false }: SidebarProps) {
   return (
     <>
       {/* Mobile drawer */}
-      <div className="flex items-center gap-2 border-b bg-background px-4 py-3 md:hidden">
+      <div className="flex h-16 items-center gap-2 border-b bg-background px-4 md:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -146,7 +142,7 @@ export function Sidebar({ defaultCollapsed = false }: SidebarProps) {
         </Sheet>
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <GraduationCap className="h-5 w-5 text-blue-600" />
-          <span>AZ-104 Study</span>
+          <span>CertForge</span>
         </Link>
       </div>
 

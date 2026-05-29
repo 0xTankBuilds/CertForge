@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRawDb } from "@/db/drizzle";
 import crypto from "crypto";
-import { AZ104_ARTICLES } from "@/lib/az104-mapping";
+import { getArticles } from "@/lib/cert-data";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +11,10 @@ interface HashEntry {
   latestTs: number | null;
 }
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
     const db = await getRawDb();
+    const certId = request.nextUrl.searchParams.get("certId") || "az-104";
     const now = Math.floor(Date.now() / 1000);
 
     const entries: HashEntry[] = [];
@@ -49,7 +50,7 @@ export async function GET(_request: NextRequest) {
     } catch {}
 
     // Articles — static
-    entries.push({ type: "articles", count: AZ104_ARTICLES.length, latestTs: null });
+    entries.push({ type: "articles", count: getArticles(certId).length, latestTs: null });
 
     // Compute hashes
     const manifest: Record<string, string> = {};

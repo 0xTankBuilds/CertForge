@@ -85,7 +85,7 @@ export async function fetchStudyArticle(learnArticleId: string): Promise<StudyAr
   const response = await fetch(url, {
     headers: {
       Accept: "text/html",
-      "User-Agent": "Mozilla/5.0 (compatible; AZ-104-Study-App/1.0)",
+      "User-Agent": "Mozilla/5.0 (compatible; CertForge/1.0)",
     },
     // Respect cache: only re-fetch if the remote content changed
     next: { revalidate: 3600 },

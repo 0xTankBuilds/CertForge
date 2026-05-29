@@ -1,21 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AZ104_ARTICLES, AZ104_DOMAIN_CHAPTERS } from "@/lib/az104-mapping";
+import { getArticles, getDomainChapters } from "@/lib/cert-data";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
     const timestamp = Math.floor(Date.now() / 1000);
+    const certId = request.nextUrl.searchParams.get("certId") || "az-104";
+    const articles = getArticles(certId);
+    const chapters = getDomainChapters(certId);
 
     return NextResponse.json({
-      articles: AZ104_ARTICLES.map((a) => ({
+      articles: articles.map((a) => ({
         id: a.id,
         title: a.title,
         url: a.url,
         domainId: a.domainId,
-        domainName: AZ104_DOMAIN_CHAPTERS.find((d) => d.id === a.domainId)?.title || null,
+        domainName: chapters.find((d) => d.id === a.domainId)?.title || null,
       })),
-      count: AZ104_ARTICLES.length,
+      count: articles.length,
       timestamp,
     });
   } catch (error) {

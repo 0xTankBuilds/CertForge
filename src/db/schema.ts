@@ -5,10 +5,23 @@ import {
   real,
 } from "drizzle-orm/sqlite-core";
 
+// --- Certifications ---
+
+export const certifications = sqliteTable("certifications", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).defaultNow().notNull(),
+});
+
 // --- Exam Domains ---
 
 export const examDomains = sqliteTable("exam_domains", {
   id: text("id").primaryKey(),
+  certId: text("cert_id")
+    .references(() => certifications.id)
+    .notNull(),
   name: text("name").notNull(),
   description: text("description").notNull(),
   weight: real("weight").notNull(),

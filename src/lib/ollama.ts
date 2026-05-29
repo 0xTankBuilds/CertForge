@@ -17,7 +17,8 @@ export async function generate(prompt: string, ollamaHost?: string): Promise<str
   return data.response || "";
 }
 
-const SYSTEM_PROMPT = `You are an Azure certification exam tutor helping a student prepare for the AZ-104 (Azure Administrator) exam.
+function buildSystemPrompt(certName: string): string {
+  return `You are an Azure certification exam tutor helping a student prepare for the ${certName} exam.
 
 Given the following Microsoft Learn article content, create a well-formatted study guide in markdown format.
 
@@ -36,7 +37,7 @@ Given the following Microsoft Learn article content, create a well-formatted stu
 3. Use **tables** to compare SKUs/tiers/pricing/features whenever applicable — put blank lines before AND after every table
 4. Use **bullet lists** for key points, configuration steps, and important details — put blank lines before AND after every list
 5. Use **code blocks** for Azure CLI, PowerShell, or portal navigation paths — put blank lines before AND after every code block
-6. Include a **🎯 Exam Tips** section with specific AZ-104 exam focus areas
+6. Include a **🎯 Exam Tips** section with specific ${certName} exam focus areas
 7. Include a **🔗 Related Services** section showing how this connects to other Azure services
 8. **Bold** important terms, limits, and numbers
 
@@ -49,11 +50,13 @@ Given the following Microsoft Learn article content, create a well-formatted stu
 - 🔗 Related Services (with \`---\` after)
 
 The guide should feel airy and scannable — like well-spaced study notes, not a dense wall of text.`;
+}
 
 export async function generateStudyGuide(
   articleTitle: string,
   articleContent: string,
-  ollamaHost?: string
+  ollamaHost?: string,
+  certName?: string,
 ): Promise<string> {
   // Truncate content to fit within ~8K token context (roughly 30K chars)
   const maxChars = 25000;
@@ -62,7 +65,8 @@ export async function generateStudyGuide(
       ? articleContent.slice(0, maxChars) + "\n\n[...content truncated...]"
       : articleContent;
 
-  const prompt = `${SYSTEM_PROMPT}\n\nArticle title: ${articleTitle}\n\nArticle content:\n${truncated}\n\nStudy Guide:`;
+  const systemPrompt = buildSystemPrompt(certName || "Azure Administrator");
+  const prompt = `${systemPrompt}\n\nArticle title: ${articleTitle}\n\nArticle content:\n${truncated}\n\nStudy Guide:`;
 
   return generate(prompt, ollamaHost);
 }
