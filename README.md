@@ -199,7 +199,6 @@ npm run db:generate
 ├── test-setup.ts                     # Test environment setup
 ├── tailwind.config.mjs               # Tailwind CSS configuration
 ├── next.config.mjs                   # Next.js configuration
-├── HANDOVER-APP.md                   # Companion app handover document
 └── CLAUDE.md                         # Project instructions for Claude Code
 ```
 
