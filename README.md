@@ -2,6 +2,24 @@
 
 A web application to help prepare for Microsoft Azure certification exams. Fetches live content from Microsoft Learn, provides chapter-by-chapter study navigation with AI-generated study guides, and includes a quiz engine with instant feedback across all exam domains. Supports multiple profiles with optional PIN protection, achievements, and progress tracking.
 
+## Screenshots
+
+| Dashboard | Chapters & Study |
+|:---:|:---:|
+| ![Dashboard](screenshots/02-dashboard.png) | ![Chapters](screenshots/03-chapters.png) |
+
+| Quiz Engine | Quiz Session |
+|:---:|:---:|
+| ![Quiz Selection](screenshots/04-quiz-selection.png) | ![Quiz Session](screenshots/05-quiz-session.png) |
+
+| Analytics | Achievements |
+|:---:|:---:|
+| ![Analytics](screenshots/06-analytics.png) | ![Achievements](screenshots/08-achievements.png) |
+
+| Profile Picker | Settings |
+|:---:|:---:|
+| ![Profile Picker](screenshots/01-profile-picker.png) | ![Settings](screenshots/07-settings.png) |
+
 ## Features
 
 - **Multi-Profile System** — Create separate profiles for multiple users. Optionally protect profiles with a 4-digit PIN.
